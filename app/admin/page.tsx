@@ -1,37 +1,63 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import { useAuth } from "@/context/AuthContext";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import ProfileSection from "./ProfileSection";
 import ProjectsSection from "./ProjectsSection";
+import { getProjects } from "@/lib/projects";
+import { getProfile } from "@/lib/profile";
+
+type DashboardStats = {
+  totalProjects: number;
+  featuredProjects: number;
+  skillsCount: number;
+  profileComplete: boolean;
+};
 
 export default function AdminPage() {
   const { user, loading } = useAuth();
   const router = useRouter();
+  const [stats, setStats] = useState<DashboardStats | null>(null);
 
   useEffect(() => {
     if (!loading && !user) {
-      router.push("/");
+      router.push("/login");
     }
   }, [user, loading, router]);
 
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    Promise.all([getProjects(), getProfile()])
+      .then(([projects, profile]) => {
+        if (cancelled) return;
+        setStats({
+          totalProjects: projects.length,
+          featuredProjects: projects.filter((p) => p.featured).length,
+          skillsCount: profile?.skills?.length ?? 0,
+          profileComplete: Boolean(
+            profile?.name && profile?.role && profile?.summary
+          ),
+        });
+      })
+      .catch(() => {
+        // Non-blocking: individual sections handle their own errors
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
   if (loading) {
     return (
-      <div className="page-shell flex items-center justify-center">
-        <div className="page-shell__inner">
-          <div className="card card--section flex items-center justify-center">
-            <div className="flex flex-col items-center justify-center space-y-4">
-              <div className="relative">
-                <div className="w-14 h-14 border-4 border-[color:var(--color-border-subtle)] border-t-[color:var(--color-primary)] rounded-full animate-spin" />
-              </div>
-              <p className="text-sm sm:text-base text-secondary font-medium">
-                Loading dashboard...
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
+      <main className="page-shell flex items-center justify-center">
+        <p className="font-mono text-xs text-[var(--text-muted)]">
+          Loading dashboard...
+        </p>
+      </main>
     );
   }
 
@@ -41,111 +67,64 @@ export default function AdminPage() {
 
   return (
     <main className="page-shell">
-      <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-8 sm:space-y-12">
+      <div className="page-shell__inner space-y-10">
         {/* Header */}
-        <div className="card card--section animate-fade-in-up">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 className="text-2xl sm:text-3xl lg:text-4xl font-semibold bg-gradient-to-r from-gray-900 to-gray-700 dark:from-slate-100 dark:to-slate-300 bg-clip-text text-transparent">
-                Admin Dashboard
-              </h1>
-              <p className="text-sm sm:text-base text-secondary mt-2">
-                Welcome back, {user.email}
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="flex items-center gap-3 px-4 py-2 bg-gradient-to-r from-blue-50 to-purple-50/70 dark:from-slate-900 dark:to-slate-800 rounded-lg border border-[color:var(--color-border-subtle)]">
-                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
-                <span className="text-sm font-medium text-primary">
-                  Active
-                </span>
-              </div>
-            </div>
+        <div className="flex flex-col gap-2 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <p className="mono-label mb-1">Dashboard</p>
+            <h1 className="text-3xl font-semibold text-[var(--text-primary)]">
+              Portfolio Admin
+            </h1>
+            <p className="mt-1 text-sm text-[var(--text-secondary)]">
+              Signed in as {user.email}
+            </p>
           </div>
+          <span className="inline-flex items-center gap-2 self-start rounded-md border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 font-mono text-xs text-[var(--text-secondary)] sm:self-auto">
+            <span className="h-2 w-2 rounded-full bg-[var(--accent)]" />
+            Authenticated
+          </span>
         </div>
 
-        {/* Quick Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+        {/* Real Stats */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <StatCard
-            icon={
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
-              </svg>
-            }
+            label="Total Projects"
+            value={stats ? String(stats.totalProjects) : "—"}
+          />
+          <StatCard
+            label="Featured"
+            value={stats ? String(stats.featuredProjects) : "—"}
+          />
+          <StatCard
+            label="Core Skills"
+            value={stats ? String(stats.skillsCount) : "—"}
+          />
+          <StatCard
             label="Profile"
-            value="Complete"
-            color="from-blue-500 to-purple-600"
-          />
-          <StatCard
-            icon={
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M20 13V6a2 2 0 00-2-2H6a2 2 0 00-2 2v7m16 0v5a2 2 0 01-2 2H6a2 2 0 01-2-2v-5m16 0h-2.586a1 1 0 00-.707.293l-2.414 2.414a1 1 0 01-.707.293h-3.172a1 1 0 01-.707-.293l-2.414-2.414A1 1 0 006.586 13H4" />
-              </svg>
+            value={
+              stats
+                ? stats.profileComplete
+                  ? "Configured"
+                  : "Incomplete"
+                : "—"
             }
-            label="Projects"
-            value="Manage"
-            color="from-green-500 to-teal-600"
-          />
-          <StatCard
-            icon={
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-              </svg>
-            }
-            label="Status"
-            value="Online"
-            color="from-orange-500 to-red-600"
-          />
-          <StatCard
-            icon={
-              <svg className="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
-              </svg>
-            }
-            label="Last Updated"
-            value="Today"
-            color="from-pink-500 to-purple-600"
           />
         </div>
 
-        {/* Profile Section */}
         <ProfileSection />
-
-        {/* Projects Section */}
         <ProjectsSection />
       </div>
     </main>
   );
 }
 
-function StatCard({
-  icon,
-  label,
-  value,
-  color,
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string;
-  color: string;
-}) {
+function StatCard({ label, value }: { label: string; value: string }) {
   return (
-    <div className="card card--section card--interactive p-6">
-      <div className="flex items-center gap-4">
-        <div
-          className={`flex-shrink-0 w-12 h-12 rounded-xl bg-gradient-to-br ${color} flex items-center justify-center text-white shadow-md`}
-        >
-          {icon}
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-medium text-secondary truncate">
-            {label}
-          </p>
-          <p className="text-lg font-semibold text-primary truncate">
-            {value}
-          </p>
-        </div>
-      </div>
+    <div className="surface p-5">
+      <p className="mono-label mb-2">{label}</p>
+      <p className="text-2xl font-semibold text-[var(--text-primary)]">
+        {value}
+      </p>
     </div>
   );
 }

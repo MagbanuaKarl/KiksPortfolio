@@ -1,49 +1,51 @@
 import admin from "firebase-admin";
 
-function getFirebasePrivateKey(): string {
+function getFirebasePrivateKey(): string | null {
   const rawKey = process.env.FIREBASE_PRIVATE_KEY;
-  if (!rawKey) {
-    throw new Error(
-      "Missing FIREBASE_PRIVATE_KEY. Set it in .env.local as an escaped string, e.g. FIREBASE_PRIVATE_KEY=\"-----BEGIN PRIVATE KEY-----\\n...\\n-----END PRIVATE KEY-----\""
-    );
-  }
+  if (!rawKey) return null;
 
   let key = rawKey.trim();
-
-  // Remove outer quotes if present from dotenv quoting behavior
   if (key.startsWith('"') && key.endsWith('"')) {
     key = key.slice(1, -1);
   }
 
   key = key.replace(/\\r/g, "").replace(/\\n/g, "\n");
 
-  if (!key.includes("-----BEGIN PRIVATE KEY-----") || !key.includes("-----END PRIVATE KEY-----")) {
-    throw new Error(
-      "FIREBASE_PRIVATE_KEY does not contain a valid PEM private key. Ensure the value includes -----BEGIN PRIVATE KEY----- and -----END PRIVATE KEY-----."
-    );
+  if (
+    !key.includes("-----BEGIN PRIVATE KEY-----") ||
+    !key.includes("-----END PRIVATE KEY-----")
+  ) {
+    return null;
   }
 
   return key;
 }
 
-if (!admin.apps.length) {
-  if (
-    !process.env.FIREBASE_PROJECT_ID ||
-    !process.env.FIREBASE_CLIENT_EMAIL ||
-    !process.env.FIREBASE_PRIVATE_KEY
-  ) {
-    throw new Error(
-      "Missing required Firebase Admin environment variables: FIREBASE_PROJECT_ID, FIREBASE_CLIENT_EMAIL, FIREBASE_PRIVATE_KEY"
+function initAdminFirestore(): admin.firestore.Firestore | null {
+  if (admin.apps.length) {
+    return admin.firestore();
+  }
+
+  const projectId = process.env.FIREBASE_PROJECT_ID;
+  const clientEmail = process.env.FIREBASE_CLIENT_EMAIL;
+  const privateKey = getFirebasePrivateKey();
+
+  if (!projectId || !clientEmail || !privateKey) {
+    console.warn(
+      "[firebaseAdmin] Missing Firebase Admin credentials; falling back to empty/default server data."
     );
+    return null;
   }
 
   admin.initializeApp({
     credential: admin.credential.cert({
-      projectId: process.env.FIREBASE_PROJECT_ID,
-      clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-      privateKey: getFirebasePrivateKey(),
+      projectId,
+      clientEmail,
+      privateKey,
     }),
   });
+
+  return admin.firestore();
 }
 
-export const adminFirestore = admin.firestore();
+export const adminFirestore = initAdminFirestore();
