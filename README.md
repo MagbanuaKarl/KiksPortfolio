@@ -1,36 +1,45 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Karl Caniel — Developer Portfolio
 
-## Getting Started
+[![CI](https://github.com/MagbanuaKarl/KiksPortfolio/actions/workflows/ci.yml/badge.svg)](https://github.com/MagbanuaKarl/KiksPortfolio/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Live Site](https://img.shields.io/badge/Live-kiks--portfolio--eight.vercel.app-0F172A?logo=vercel)](https://kiks-portfolio-eight.vercel.app)
 
-First, run the development server:
+Personal developer portfolio built with **Next.js 16 (App Router)**, **React 19**, **TypeScript**, **Tailwind CSS v4**, and **Firebase**, deployed on **Vercel**.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Highlights
+- **Dynamic Content Management** — Profile details and featured projects managed via Firebase / Firestore.
+- **Modern Next.js Architecture** — App Router with clear separation between Server Components and Client Components (`ProjectsPageClient`).
+- **Responsive, Calm UI** — Minimal layout styled with Tailwind CSS v4, designed for fast recruiter readability across desktop and mobile.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Visitor["Visitor / Recruiter"] --> NextApp["Next.js 16 App Router (Vercel)"]
+    NextApp --> Server["Server Components & API Routes"]
+    NextApp --> Client["Interactive Client Components"]
+    Server --> FirebaseAdmin["Firebase Admin SDK"]
+    Client --> FirebaseClient["Firebase Client SDK"]
+    FirebaseAdmin --> Firestore[("Cloud Firestore")]
+    FirebaseClient --> Firestore
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Tech Stack
+- **Framework:** Next.js 16, React 19, TypeScript
+- **Styling:** Tailwind CSS v4
+- **Backend / Data:** Firebase & Firebase Admin SDK
+- **Deployment:** Vercel
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Local Development
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+git clone https://github.com/MagbanuaKarl/KiksPortfolio.git
+cd KiksPortfolio
+npm install
+npm run dev
+```
 
-## Learn More
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## License
+Distributed under the [MIT License](LICENSE).
