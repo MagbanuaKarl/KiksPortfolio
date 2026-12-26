@@ -1,4 +1,5 @@
-import admin from "firebase-admin";
+import { cert, getApps, initializeApp } from "firebase-admin/app";
+import { type Firestore, getFirestore } from "firebase-admin/firestore";
 
 function getFirebasePrivateKey(): string | null {
   const rawKey = process.env.FIREBASE_PRIVATE_KEY;
@@ -21,9 +22,9 @@ function getFirebasePrivateKey(): string | null {
   return key;
 }
 
-function initAdminFirestore(): admin.firestore.Firestore | null {
-  if (admin.apps.length) {
-    return admin.firestore();
+function initAdminFirestore(): Firestore | null {
+  if (getApps().length > 0) {
+    return getFirestore();
   }
 
   const projectId = process.env.FIREBASE_PROJECT_ID;
@@ -37,15 +38,15 @@ function initAdminFirestore(): admin.firestore.Firestore | null {
     return null;
   }
 
-  admin.initializeApp({
-    credential: admin.credential.cert({
+  initializeApp({
+    credential: cert({
       projectId,
       clientEmail,
       privateKey,
     }),
   });
 
-  return admin.firestore();
+  return getFirestore();
 }
 
 export const adminFirestore = initAdminFirestore();
